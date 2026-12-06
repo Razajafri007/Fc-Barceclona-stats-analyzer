@@ -1,3 +1,7 @@
+import re
+DATE_RE = re.compile(r"^\d{2}/\d{2}/\d{4}$")
+TEAM = "Barcelona"
+
 import csv
 with open('laliga.csv', newline="",encoding="utf-8-sig")  as file:
     reader = csv.DictReader(file)
@@ -27,5 +31,35 @@ scores = [(3,1), (1,2), (2,2)]
 for goals_for, goals_against in scores:
     letter = result_letter(goals_for, goals_against)
     points = POINTS[letter]
-    print(f"{goals_for}-{goals_against}: {letter} ({points} points)")   
+    print(f"{goals_for}-{goals_against}: {letter} ({points} points)") 
+class Match:
+    def __init__(self, date, opponent, goals_for, goals_against):
+        if not DATE_RE.match(date):
+            raise ValueError(f"bad date: {date}")
+        if goals_for < 0 or goals_against < 0:
+            raise ValueError("goals cannot be negative")
+        self.date = date
+        self.opponent = opponent
+        self.goals_for = goals_for
+        self.goals_against = goals_against
+
+    def result(self):
+        return result_letter(self.goals_for, self.goals_against)
+
+    def points(self):
+        return POINTS[self.result()]
+
+    def describe(self):
+        return f"{TEAM} {self.goals_for}-{self.goals_against} {self.opponent}" 
+if __name__ == "__main__":
+    m = Match("26/10/2025", "Girona", 3, 1)
+    print(m.describe())
+    print(m.result())
+    print(m.points())
+
+    try:
+        Match("2025-10-26", "Girona", 3, 1)
+    except ValueError as err:
+        print("Caught:", err)
+
     
