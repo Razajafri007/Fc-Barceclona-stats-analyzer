@@ -33,6 +33,7 @@ for goals_for, goals_against in scores:
     points = POINTS[letter]
     print(f"{goals_for}-{goals_against}: {letter} ({points} points)") 
 class Match:
+    venue = "Neutral"
     def __init__(self, date, opponent, goals_for, goals_against):
         if not DATE_RE.match(date):
             raise ValueError(f"bad date: {date}")
@@ -51,15 +52,25 @@ class Match:
 
     def describe(self):
         return f"{TEAM} {self.goals_for}-{self.goals_against} {self.opponent}" 
+
+class HomeMatch(Match):
+    venue = "Home"
+class AwayMatch(Match):
+    venue = "Away"
+    def describe(self):
+        return f"{self.opponent} {self.goals_against}-{self.goals_for} {TEAM}"    
+    
 if __name__ == "__main__":
     m = Match("26/10/2025", "Girona", 3, 1)
     print(m.describe())
     print(m.result())
     print(m.points())
+    matches = [
+        HomeMatch("26/10/2025", "Girona", 3, 1),
+        AwayMatch("26/10/2025", "Girona", 3, 1),
+    ]
+    for m in matches:
+        print(m.venue, "|", m.describe(), "|", m.result(), m.points())
 
-    try:
-        Match("2025-10-26", "Girona", 3, 1)
-    except ValueError as err:
-        print("Caught:", err)
 
     
