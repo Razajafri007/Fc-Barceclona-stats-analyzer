@@ -1,6 +1,9 @@
 # Barça Stats Analyzer
 
 A command-line Python tool that reads La Liga results from a CSV file, extracts FC Barcelona's matches, and produces statistics, text and JSON reports, and charts.
+## Sample output
+
+![Barcelona season report showing match results, goals, and cumulative points](barca_report.png)
 
 > Unofficial fan project with no affiliation with FC Barcelona or La Liga.
 ## Project background
