@@ -1,5 +1,7 @@
 import csv
 import re  
+import numpy as np
+
 DATE_RE = re.compile(r"^\d{2}/\d{2}/\d{4}$")
 TEAM = "Barcelona"
 
@@ -90,6 +92,20 @@ def opponents(matches):
 def form_guide(matches, n=5):
     return " ".join(m.result() for m in matches[-n:])
 
+def goal_stats(matches):
+    goals_for = np.array([m.goals_for for m in matches], dtype=int)
+    goals_against = np.array([m.goals_against for m in matches], dtype=int)
+    match_count = len(matches)
+
+    return {
+        "matches": match_count,
+        "goals_for": int(goals_for.sum()),
+        "goals_against": int(goals_against.sum()),
+        "avg_for": round(float(goals_for.mean()), 2) if match_count else 0.0,
+        "avg_against": round(float(goals_against.mean()), 2) if match_count else 0.0,
+        "clean_sheets": int((goals_against == 0).sum()),
+    }
+
 if __name__ == "__main__":
     matches = list(read_matches("laliga.csv"))
     print("Matches loaded:", len(matches))
@@ -97,3 +113,4 @@ if __name__ == "__main__":
     print("Opponents:", opponents(matches))
     print("Form (last 5):", form_guide(matches))
     print("Total points:", sum(m.points() for m in matches))
+    print("Goal stats:", goal_stats(matches))
