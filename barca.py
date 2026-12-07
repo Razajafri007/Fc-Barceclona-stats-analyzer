@@ -4,20 +4,15 @@ import numpy as np
 import time
 from functools import reduce, wraps
 import matplotlib.pyplot as plt
+import argparse
+import json
 
 
 
 DATE_RE = re.compile(r"^\d{2}/\d{2}/\d{4}$")
 TEAM = "Barcelona"
 
-with open('laliga.csv', newline="",encoding="utf-8-sig")  as file:
-    reader = csv.DictReader(file)
-    count = 0
-    for row in reader:
-        print(f"{row['Date']}: {row['HomeTeam']} {row['FTHG']}-{row['FTAG']} {row['AwayTeam']}")
-        count += 1
-        if count == 5:
-            break
+
 
 def result_letter(goals_for, goals_against):
     """
@@ -34,11 +29,6 @@ def result_letter(goals_for, goals_against):
         return "L"
     return "D"
 POINTS = {"W": 3, "D": 1, "L": 0}
-scores = [(3,1), (1,2), (2,2)]
-for goals_for, goals_against in scores:
-    letter = result_letter(goals_for, goals_against)
-    points = POINTS[letter]
-    print(f"{goals_for}-{goals_against}: {letter} ({points} points)") 
 class Match:
     venue = "Neutral"
     def __init__(self, date, opponent, goals_for, goals_against):
@@ -178,40 +168,60 @@ def make_charts(matches, outfile="barca_report.png", show=False):
     plt.close(fig)
 
 
-if __name__ == "__main__":
-    matches = load("laliga.csv")
-    print("Matches loaded:", len(matches))
-    print("Record:", record_by_venue(matches))
-    print("Opponents:", opponents(matches))
-    print("Form (last 5):", form_guide(matches))
-    print("Total points:", sum(m.points() for m in matches))
-    print("Goal stats:", goal_stats(matches))
-    big_wins = list(filter(make_big_win_checker(3), matches))
-    print("Wins by 3 or more:")
-    for match in big_wins:
-        print(" ", match.describe())
+def main():
+    parser = argparse.ArgumentParser(description="Analyze Barcelona match results")
+    parser.add_argument("csv_file")
+    parser.add_argument("--venue", choices=["all", "home", "away"], default="all")
+    parser.add_argument("--last", type=int, default=5)
+    parser.add_argument("--show", action="store_true")
+    args = parser.parse_args()
 
-    descriptions = list(map(lambda match: match.describe(), matches))
-    print("All match descriptions:", descriptions)
+    matches = load(args.csv_file)
+    if args.venue != "all":
+        matches = list(filter(lambda m: m.venue.lower() == args.venue, matches))
 
-    total_points = reduce(
-        lambda total, match: total + match.points(),
-        matches,
-        0,
-    )
-    print("Total points (reduce):", total_points)
+    if not matches:
+        print("No matches found for the selected venue.")
+        return
 
-    dates = [match.date for match in matches]
-    results = [match.result() for match in matches]
-    date_results = list(zip(dates, results))
-    print("First 3 date/result pairs:", date_results[:3])
+    stats = goal_stats(matches)
+    total_points = sum(m.points() for m in matches)
 
-    wins = (match for match in matches if match.result() == "W")
+    wins = (m for m in matches if m.result() == "W")
     biggest_win = max(
         wins,
-        key=lambda match: match.goals_for - match.goals_against,
+        key=lambda m: m.goals_for - m.goals_against,
         default=None,
     )
-    if biggest_win is not None:
-        print("Biggest win:", biggest_win.describe())
-    make_charts(matches)
+    biggest_win_text = biggest_win.describe() if biggest_win else "No wins"
+
+    lines = [
+        f"Record by venue: {record_by_venue(matches)}",
+        f"Opponents: {', '.join(opponents(matches))}",
+        f"Form (last {args.last}): {form_guide(matches, args.last)}",
+        "Goal statistics:",
+        *[f"{name}: {value}" for name, value in stats.items()],
+        f"Total points: {total_points}",
+        f"Biggest win: {biggest_win_text}",
+    ]
+    print("\n".join(lines))
+
+    with open("report.txt", "w", encoding="utf-8") as file:
+        file.write("Barcelona Match Report\n")
+        file.write("\n".join(lines) + "\n")
+
+    with open("report.txt", encoding="utf-8") as file:
+        print(file.read())
+
+    with open("summary.json", "w", encoding="utf-8") as file:
+        json.dump(stats, file, indent=2)
+
+    with open("summary.json", encoding="utf-8") as file:
+        saved_stats = json.load(file)
+    print("JSON matches goal statistics:", saved_stats == stats)
+
+    make_charts(matches, show=args.show)
+
+
+if __name__ == "__main__":
+    main()
