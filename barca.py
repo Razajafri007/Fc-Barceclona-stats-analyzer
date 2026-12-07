@@ -1,8 +1,8 @@
-import re
+import csv
+import re  
 DATE_RE = re.compile(r"^\d{2}/\d{2}/\d{4}$")
 TEAM = "Barcelona"
 
-import csv
 with open('laliga.csv', newline="",encoding="utf-8-sig")  as file:
     reader = csv.DictReader(file)
     count = 0
@@ -57,20 +57,26 @@ class HomeMatch(Match):
     venue = "Home"
 class AwayMatch(Match):
     venue = "Away"
+
     def describe(self):
         return f"{self.opponent} {self.goals_against}-{self.goals_for} {TEAM}"    
-    
+def read_matches(path):
+    with open(path, newline="", encoding="utf-8-sig") as file:
+        reader = csv.DictReader(file)
+        for row in reader:
+            if row["HomeTeam"] != TEAM and row["AwayTeam"] != TEAM:
+                continue
+            try:
+                home_goals = int(row["FTHG"])
+                away_goals = int(row["FTAG"])
+                if row["HomeTeam"] == TEAM:
+                    yield HomeMatch(row["Date"], row["AwayTeam"], home_goals, away_goals)
+                else:
+                    yield AwayMatch(row["Date"], row["HomeTeam"], away_goals, home_goals)
+            except ValueError as err:
+                print(f"Skipping {row['Date']}: {err}")
 if __name__ == "__main__":
-    m = Match("26/10/2025", "Girona", 3, 1)
-    print(m.describe())
-    print(m.result())
-    print(m.points())
-    matches = [
-        HomeMatch("26/10/2025", "Girona", 3, 1),
-        AwayMatch("26/10/2025", "Girona", 3, 1),
-    ]
-    for m in matches:
-        print(m.venue, "|", m.describe(), "|", m.result(), m.points())
-
-
-    
+    matches = list(read_matches("laliga.csv"))
+    print("Matches loaded:", len(matches))
+    for m in matches[:3]:
+        print(m.describe())
