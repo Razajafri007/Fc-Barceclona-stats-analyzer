@@ -3,6 +3,8 @@ import re
 import numpy as np
 import time
 from functools import reduce, wraps
+import matplotlib.pyplot as plt
+
 
 
 DATE_RE = re.compile(r"^\d{2}/\d{2}/\d{4}$")
@@ -132,6 +134,49 @@ def timed(func):
 def load(path):
     return list(read_matches(path))
 
+def make_charts(matches, outfile="barca_report.png", show=False):
+    letters = [match.result() for match in matches]
+    result_counts = [letters.count("W"), letters.count("D"), letters.count("L")]
+
+    stats = goal_stats(matches)
+    points_per_match = [match.points() for match in matches]
+    cumulative_points = np.cumsum(points_per_match)
+    match_numbers = range(1, len(matches) + 1)
+
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4))
+
+    axes[0].set_title("Match results")
+    if matches:
+        axes[0].pie(
+            result_counts,
+            labels=["Wins", "Draws", "Losses"],
+            autopct="%1.0f%%",
+        )
+    else:
+        axes[0].text(0.5, 0.5, "No matches", ha="center", va="center")
+        axes[0].set_axis_off()
+
+    axes[1].bar(
+        ["Scored", "Conceded"],
+        [stats["goals_for"], stats["goals_against"]],
+    )
+    axes[1].set_title("Season goals")
+    axes[1].set_ylabel("Goals")
+
+    axes[2].plot(match_numbers, cumulative_points, marker="o")
+    axes[2].set_title("Cumulative points")
+    axes[2].set_xlabel("Match number")
+    axes[2].set_ylabel("Points")
+    axes[2].grid(True)
+
+    fig.tight_layout()
+    fig.savefig(outfile)
+
+    if show:
+        plt.show()
+
+    plt.close(fig)
+
 
 if __name__ == "__main__":
     matches = load("laliga.csv")
@@ -169,3 +214,4 @@ if __name__ == "__main__":
     )
     if biggest_win is not None:
         print("Biggest win:", biggest_win.describe())
+    make_charts(matches)
