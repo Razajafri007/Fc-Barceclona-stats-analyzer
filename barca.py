@@ -1,6 +1,9 @@
 import csv
 import re  
 import numpy as np
+import time
+from functools import reduce, wraps
+
 
 DATE_RE = re.compile(r"^\d{2}/\d{2}/\d{4}$")
 TEAM = "Barcelona"
@@ -105,12 +108,64 @@ def goal_stats(matches):
         "avg_against": round(float(goals_against.mean()), 2) if match_count else 0.0,
         "clean_sheets": int((goals_against == 0).sum()),
     }
+def make_big_win_checker(margin):
+    def is_big_win(match):
+        goal_difference = match.goals_for - match.goals_against
+        return goal_difference >= margin
+
+    return is_big_win
+
+
+def timed(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        elapsed = time.perf_counter() - start
+        print(f"[timed] {func.__name__} took {elapsed:.6f} seconds")
+        return result
+
+    return wrapper
+
+
+@timed
+def load(path):
+    return list(read_matches(path))
+
 
 if __name__ == "__main__":
-    matches = list(read_matches("laliga.csv"))
+    matches = load("laliga.csv")
     print("Matches loaded:", len(matches))
     print("Record:", record_by_venue(matches))
     print("Opponents:", opponents(matches))
     print("Form (last 5):", form_guide(matches))
     print("Total points:", sum(m.points() for m in matches))
     print("Goal stats:", goal_stats(matches))
+    big_wins = list(filter(make_big_win_checker(3), matches))
+    print("Wins by 3 or more:")
+    for match in big_wins:
+        print(" ", match.describe())
+
+    descriptions = list(map(lambda match: match.describe(), matches))
+    print("All match descriptions:", descriptions)
+
+    total_points = reduce(
+        lambda total, match: total + match.points(),
+        matches,
+        0,
+    )
+    print("Total points (reduce):", total_points)
+
+    dates = [match.date for match in matches]
+    results = [match.result() for match in matches]
+    date_results = list(zip(dates, results))
+    print("First 3 date/result pairs:", date_results[:3])
+
+    wins = (match for match in matches if match.result() == "W")
+    biggest_win = max(
+        wins,
+        key=lambda match: match.goals_for - match.goals_against,
+        default=None,
+    )
+    if biggest_win is not None:
+        print("Biggest win:", biggest_win.describe())
