@@ -75,8 +75,25 @@ def read_matches(path):
                     yield AwayMatch(row["Date"], row["HomeTeam"], away_goals, home_goals)
             except ValueError as err:
                 print(f"Skipping {row['Date']}: {err}")
+def record_by_venue(matches):
+    table = {}
+    for m in matches:
+        record = table.setdefault(m.venue, {"W": 0, "D": 0, "L": 0})
+        record[m.result()] += 1
+    return table
+
+
+def opponents(matches):
+    return sorted({m.opponent for m in matches})
+
+
+def form_guide(matches, n=5):
+    return " ".join(m.result() for m in matches[-n:])
+
 if __name__ == "__main__":
     matches = list(read_matches("laliga.csv"))
     print("Matches loaded:", len(matches))
-    for m in matches[:3]:
-        print(m.describe())
+    print("Record:", record_by_venue(matches))
+    print("Opponents:", opponents(matches))
+    print("Form (last 5):", form_guide(matches))
+    print("Total points:", sum(m.points() for m in matches))
